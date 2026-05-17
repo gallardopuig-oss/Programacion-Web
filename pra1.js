@@ -30,19 +30,182 @@
    ============================================================================= */
 
 class Anime {
-  constructor({id, title,synopsis, episodes, status, score, type, genres, studios, image_url, popularity}) {
+  constructor({mal_id, title,synopsis, episodes, status, score, type, genres, studios, image_url, popularity}) {
     // Usamos propiedades privadas (convención con _) para obligar el acceso
     // a través de getters/setters y poder añadir validaciones centralizadas.
-    // ...
+    // ... 
+  
+  // Usamos propiedades "privadas" por convención
+    this._mal_id = null;
+    this._title = null;
+    this._synopsis = null;
+    this._episodes = null;
+    this._status = null;
+    this._score = null;
+    this._type = null;
+    this._genres = [];
+    this._studios = [];
+    this._image_url = null;
+    this._popularity = null;
+
+    // Inicializamos a través de los setters para reutilizar validaciones
+    this.mal_id = mal_id;    
+    this.title = title;
+    this.synopsis = synopsis;
+    this.episodes = episodes;
+    this.status = status;
+    this.score = score;
+    this.type = type;
+    this.genres = genres;
+    this.studios = studios;
+    this.image_url = image_url;
+    this.popularity = popularity;
   }
 
   // ── Getters ──────────────────────────────────────────────────────────────
+    get mal_id() {
+    return this._mal_id;
+  }
 
+  get title() {
+    return this._title;
+  }
+
+  get synopsis() {
+    return this._synopsis;
+  }
+
+  get episodes() {
+    return this._episodes;
+  }
+
+  get status() {
+    return this._status;
+  }
+
+  get score() {
+    return this._score;
+  }
+
+  get type() {
+    return this._type;
+  }
+
+  get genres() {
+    return this._genres;
+  }
+
+  get studios() {
+    return this._studios;
+  }
+
+  get image_url() {
+    return this._image_url;
+  }
+
+  get popularity() {
+    return this._popularity;
+  }
+
+  
 
   // ── Setters con validación básica ────────────────────────────────────────
+ set mal_id(value) {
+    if (typeof value !== 'number' || value <= 0) {
+      throw new Error('mal_id debe ser un número positivo');
+    }
+    this._mal_id = value;
+  }
 
+  set title(value) {
+    if (typeof value !== 'string' || value.trim() === '') {
+      throw new Error('title debe ser una cadena no vacía');
+    }
+    this._title = value.trim();
+  }
 
+  set synopsis(value) {
+    if (typeof value !== 'string' || value.trim() === '') {
+      throw new Error('synopsis debe ser una cadena no vacía');
+    }
+    this._synopsis = value.trim();
+  }
+
+  set episodes(value) {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new Error('episodes debe ser un entero mayor o igual que 0');
+    }
+    this._episodes = value;
+  }
+
+  set status(value) {
+    const allowed = ['Finished Airing', 'Currently Airing', 'Not yet aired'];
+    if (!allowed.includes(value)) {
+      throw new Error(`status debe ser uno de: ${allowed.join(', ')}`);
+    }
+    this._status = value;
+  }
+
+  set score(value) {
+    if (typeof value !== 'number' || value < 0 || value > 10) {
+      throw new Error('score debe ser un número entre 0 y 10');
+    }
+    this._score = value;
+  }
+
+  set type(value) {
+    const allowed = ['TV', 'Película', 'OVA', 'Especial', 'ONA', 'Música'];
+    if (!allowed.includes(value)) {
+      throw new Error(`type debe ser uno de: ${allowed.join(', ')}`);
+    }
+    this._type = value;
+  }
+
+  /** Validamos que genres tenga la estructura (mal_id, type, name, url)
+   * TODO: validar valors concrets (es realitzarà a la PR2 amb l'API Jikan)*/  
+  set genres(value){
+    if (!Array.isArray(value)){
+      throw new Error ('genres debe de ser un array')
+    }
+    value.forEach(g => {
+      if (typeof g !== 'object' || g === null){
+        throw new Error ('Cada género debe ser un objeto');
+      }
+      //Comprobamos que tenga todos los campos obligatorios
+      const requieredFields = ['mal_id', 'type', 'name', 'url'];
+      requieredFields.forEach(field => {
+        if (!(field in g)) {
+          throw new Error(`Falta ${field} en genre`);
+        }
+      });
+    });
+    
+    this._genres = value;
+
+  }
+
+  set studios(value) {
+    if (!Array.isArray(value)) {
+      throw new Error('studios debe ser un array');
+    }
+    this._studios = value;
+  }
+
+  set image_url(value) {
+    if (typeof value !== 'string' || value.trim() === '') {
+      throw new Error('image_url debe ser una URL no vacía');
+    }
+    this._image_url = value.trim();
+  }
+
+  set popularity(value) {
+    if (!Number.isInteger(value) || value <= 0) {
+      throw new Error('popularity debe ser un entero positivo');
+    }
+    this._popularity = value;
+  }
 }
+
 
 
 /* =============================================================================
@@ -53,28 +216,54 @@ class Anime {
 class AnimeList {
 
   constructor() {
-    //...
+    this._animes =[];
   }
+
+  /**Getters
+   * 
+   */
+  get animes() {
+  return this._animes;}
 
   /**
    * Añade un anime a la lista.
    */
   addAnime(anime) {
-    // ...
+    if(!(anime instanceof Anime)){
+      throw new Error ('Solo se deben añadir objetos de Anime');
+    }
+    //Evitamos duplicados de id
+    const exist = this._animes.some(a => a.mal_id === anime.mal_id);
+    if (!exist) {
+      this._animes.push(anime);
+    } else {
+      throw new Error ('Este anime ya existe en la lista')
+    }
   }
 
   /**
-   * Elimina un anime de la lista por su mal_id.
+   * Elimina un anime de la lista por su id.
    */
   removeAnime(animeId) {
-    //...
+    //Comprovamos que realmente existe antes de eliminarlo
+    const exist = this._animes.some(a => a.mal_id === animeId);
+    if (exist) {
+      this._animes = this._animes.filter(a => a.mal_id !== animeId);
+    } else {
+      throw new Error ('Este anime no existe en la lista, y en consecuencia, no se puede eliminar');
+    }
   }
 
   /**
    * Muestra por consola la información básica de cada anime de la lista.
    */
   showList() {
-    //...
+    this._animes.forEach (anime => {
+      console.log(`Título: ${anime.title}`);
+      console.log(`Tipo: ${anime.type}`);
+      console.log(`Puntuación: ${anime.score}`);
+      console.log(`Imagen: ${anime.image_url}`);
+    })
   }
 
   /* ===========================================================================
@@ -88,14 +277,14 @@ class AnimeList {
    * Agrega múltiples anime a la vez usando el operador rest (...animes).
    */
   addMultipleAnimes = (...animes) => {
-    //... 
+    animes.forEach(anime => this.addAnime(anime));
   };
 
   /**
    * Filtra los anime según un rango de puntuación [minScore, maxScore].
    */
   getAnimesByScoreRange = (minScore, maxScore) => {
-    //...
+    return this._animes.filter(anime => anime.score >= minScore && anime.score <= maxScore);
   };
 
   /**
@@ -103,7 +292,7 @@ class AnimeList {
    * al menos popular (rank más alto).
    */
   sortAnimesByPopularity = () => {
-    //...
+    this._animes.sort((a, b) => a.popularity - b.popularity);
   };
 }
 
@@ -117,7 +306,18 @@ class AnimeList {
  * Busca recursivamente un anime en una AnimeList por su mal_id.
  */
 const findAnimeById = (animeList, mal_id, index = 0) => {
-  //...
+ 
+  const animes = animeList.animes;
+  //Caso si no existe
+  if (index >= animes.length){
+    return null;
+  }
+  //Caso si lo encontramos
+  if (animes[index].mal_id === mal_id) {
+    return animes[index];
+  }
+  //Paso recursivo para anvanzar al siguiente índice
+  return findAnimeById(animeList, mal_id, index +1)
 };
 
 
@@ -131,7 +331,35 @@ const findAnimeById = (animeList, mal_id, index = 0) => {
  * el nombre del género más frecuente.
  */
 const getMostCommonGenre = (animeList) => {
-  //...
+  const animes = animeList.animes;
+
+  //Creamos un objeto para realizar el recuento
+  const genreCount = animes.reduce ((acc, anime)=> {
+    //recorremos los diferentes genres que puede tener un anime
+    anime.genres.forEach(genre => {
+      const nameGenre = genre.name;
+      acc[nameGenre] = (acc[nameGenre] || 0) + 1;
+    });
+    return acc;
+  }, {}) 
+
+  //Caso: no hay ningún género
+  if (Object.keys(genreCount).length === 0 ){
+    return null;
+  }
+
+  //Obtenemos el género con el contador más alto
+  const maxGenreCount = Object.entries(genreCount).reduce((maxGenre, currentGenre) => {
+      //Guardamos los valores en dos const
+      const [, maxCount] = maxGenre;
+      const[, currentCount] = currentGenre;
+      //TODO: Cuando dos Genres tiene el mismo Count, solo se queda 1 con ese Count
+      return currentCount > maxCount ? currentGenre : maxGenre;
+    });
+    
+    //Solo retornamos el nombre
+    return maxGenreCount[0];
+
 };
 
 
@@ -145,7 +373,9 @@ const getMostCommonGenre = (animeList) => {
  * únicamente sus títulos.
  */
 const getHighRatedAnimes = (animesArray, minScore) => {
-  //...
+  return animesArray 
+    .filter(anime => anime.score >= minScore)
+    .map(anime => anime.title)
 };
 
 
@@ -160,14 +390,23 @@ const getHighRatedAnimes = (animesArray, minScore) => {
  * 'fullInfo: true' usando el operador spread.
  */
 const getAnimeInfo = (anime) => {
-  // Destructuring: extraemos las propiedades que nos interesan del objeto anime
-  //...
-
+  // Extraemos las propiedades que nos interesan del objeto anime
+  const {title, type, score, genres, studios } = anime;
+  //Extraemos la informaxión del primer género y estudio
+  const firstGenre = genres?.[0]?.name;
+  const firstStudio = studios?.[0]?.name;
   // Mostramos la información de forma organizada en la consola
-  //...
+  console.log("=== Información ===");
+  console.log("Título:", title);
+  console.log("Tipo:", type);
+  console.log("Puntuación:", score);
+  console.log("Género:", firstGenre);
+  console.log("Estudio:", firstStudio);
 
   // Creamos un nuevo objeto con spread: copiamos todo el anime y añadimos fullInfo
-  //...
+  const animeConFullInfo = {
+    ...anime, fullInfo: true
+  };
 
   return animeConFullInfo;
 };
@@ -183,9 +422,29 @@ const getAnimeInfo = (anime) => {
  * con el nombre del estudio, cantidad de anime, sus títulos y la puntuación media.
  */
 const getAnimesByStudio = (animesArray, nombreEstudio) => {
-  //...
-  };
+  //Filtramos los animos de este Estudio
+  const animesFiltered = animesArray.filter(anime =>
+    anime.studios.some(studio => studio.name===nombreEstudio)
+  );
+  //CASO: no existe animes de ese Estudio
+  if (animesFiltered.length === 0){
+    return null;
+  }
 
+  //Extraemos los títulos
+  const titlesList = animesFiltered.map(anime=>anime.title);
+ 
+  //Calculamos la puntuación media
+  const averageScore = animesFiltered.reduce((acc, anime)=> acc + anime.score, 0) / animesFiltered.length;
+
+  //Retornamos el objeto final
+  return{
+    studio: nombreEstudio,
+    count: animesFiltered.length, 
+    animes: titlesList,
+    averageScore: averageScore
+  };
+};
 
 /* =============================================================================
    DATOS DE PRUEBA
